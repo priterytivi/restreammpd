@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>MPD Player - Custom Input</title>
+    
+    <!-- Clappr and plugins -->
+    <script src="https://cdn.jsdelivr.net/npm/@clappr/player@0.4.0/dist/clappr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mux.js@5.6.7/dist/mux.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/level-selector@latest/dist/level-selector.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/clappr-chromecast-plugin@latest/dist/clappr-chromecast-plugin.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/clappr-pip@latest/dist/clappr-pip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/clappr-playback-rate-plugin@latest/dist/clappr-playback-rate-plugin.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/shaka-player@latest/dist/shaka-player.compiled.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/clappr/dash-shaka-playback@latest/dist/dash-shaka-playback.external.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .input-section {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-play {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-play:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-clear {
+            background: #f44336;
+            color: white;
+        }
+        
+        .btn-clear:hover {
+            background: #d32f2f;
+            transform: translateY(-2px);
+        }
+        
+        #player-container {
+            background: #000;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+            display: none;
+        }
+        
+        #player-container.active {
+            display: block;
+        }
+        
+        #player {
+            width: 100%;
+            height: 600px;
+        }
+        
+        .info-text {
+            color: #666;
+            font-size: 12px;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        
+        .example-box {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .example-box h3 {
+            color: #333;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .example-box code {
+            display: block;
+            background: #fff;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #667eea;
+            margin: 5px 0;
+            word-break: break-all;
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .input-section {
+                padding: 20px;
+            }
+            
+            #player {
+                height: 300px;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 MPD Player</h1>
+        
+        <div class="input-section">
+            <div class="form-group">
+                <label for="mpd-url">📺 MPD URL:</label>
+                <input type="text" id="mpd-url" placeholder="Nhập link MPD (ví dụ: https://example.com/video.mpd)">
+                <span class="info-text">Link stream MPD/DASH của bạn</span>
+            </div>
+            
+            <div class="form-group">
+                <label for="kid">🔑 KID (Key ID):</label>
+                <input type="text" id="kid" placeholder="Nhập KID (ví dụ: 1658b366669f443384cefee3ec401d65)">
+                <span class="info-text">Key ID dùng để giải mã DRM</span>
+            </div>
+            
+            <div class="form-group">
+                <label for="key">🔐 KEY:</label>
+                <input type="text" id="key" placeholder="Nhập KEY (ví dụ: CCE0929C1AB140670002D4C253C73654)">
+                <span class="info-text">Key dùng để giải mã DRM</span>
+            </div>
+            
+            <div class="form-group">
+                <label for="user-agent">🌐 User Agent (tùy chọn):</label>
+                <input type="text" id="user-agent" placeholder="Để trống để sử dụng User Agent mặc định">
+                <span class="info-text">User Agent tùy chỉnh cho request (để trống = mặc định)</span>
+            </div>
+            
+            <div class="button-group">
+                <button class="btn-play" onclick="loadPlayer()">▶️ Phát Video</button>
+                <button class="btn-clear" onclick="clearInputs()">🗑️ Xóa Dữ Liệu</button>
+            </div>
+            
+            <div class="example-box">
+                <h3>📝 Ví dụ:</h3>
+                <code>MPD: https://cdnlb.tvplayhome.lt/live/eds/example.mpd</code>
+                <code>KID: 1658b366669f443384cefee3ec401d65</code>
+                <code>KEY: CCE0929C1AB140670002D4C253C73654</code>
+                <code>User Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)...</code>
+            </div>
+        </div>
+        
+        <div id="player-container">
+            <div id="player"></div>
+        </div>
+    </div>
+    
+    <script>
+        let player = null;
+        
+        function loadPlayer() {
+            const mpdUrl = document.getElementById('mpd-url').value.trim();
+            const kid = document.getElementById('kid').value.trim();
+            const key = document.getElementById('key').value.trim();
+            const userAgent = document.getElementById('user-agent').value.trim();
+            
+            // Validate inputs
+            if (!mpdUrl) {
+                alert('❌ Vui lòng nhập MPD URL!');
+                return;
+            }
+            
+            if (!kid || !key) {
+                alert('⚠️ Cảnh báo: Bạn chưa nhập KID và KEY. Video có thể không phát được nếu yêu cầu DRM.');
+            }
+            
+            // Destroy existing player
+            if (player) {
+                player.destroy();
+            }
+            
+            // Show player container
+            document.getElementById('player-container').classList.add('active');
+            
+            // Configure clear keys if both KID and KEY are provided
+            let clearKeys = {};
+            if (kid && key) {
+                clearKeys[kid] = key;
+            }
+            
+            // Configure network request filter for custom User Agent
+            let shakaConfig = {
+                drm: {
+                    clearKeys: clearKeys
+                },
+                streaming: {
+                    bufferBehind: 60,
+                    retryParameters: {
+                        timeout: 30000,
+                        stallTimeout: 5000,
+                        connectionTimeout: 10000,
+                        maxAttempts: 5,
+                        baseDelay: 1000,
+                        backoffFactor: 2,
+                        fuzzFactor: 0.5,
+                    }
+                }
+            };
+            
+            // Create new player
+            player = new Clappr.Player({
+                source: mpdUrl,
+                autoPlay: true,
+                mute: false,
+                mimeType: 'application/dash+xml',
+                height: '100%',
+                width: '100%',
+                plugins: [
+                    LevelSelector, 
+                    DashShakaPlayback, 
+                    ChromecastPlugin, 
+                    ClapprPip.PipButton, 
+                    ClapprPip.PipPlugin, 
+                    Clappr.MediaControl
+                ],
+                chromecast: {
+                    appId: 'MPDPlayer',
+                    contentType: 'video/mp4',
+                },
+                shakaConfiguration: shakaConfig,
+                shakaOnBeforeLoad: function(shakaPlayer) {
+                    // Add custom User Agent if provided
+                    if (userAgent) {
+                        shakaPlayer.getNetworkingEngine().registerRequestFilter(function(type, request) {
+                            request.headers['User-Agent'] = userAgent;
+                        });
+                        console.log('🌐 Custom User Agent applied:', userAgent);
+                    }
+                },
+                parentId: '#player',
+            });
+            
+            // Save to localStorage
+            localStorage.setItem('lastMpdUrl', mpdUrl);
+            localStorage.setItem('lastKid', kid);
+            localStorage.setItem('lastKey', key);
+            localStorage.setItem('lastUserAgent', userAgent);
+            
+            console.log('✅ Player loaded successfully!');
+            if (userAgent) {
+                console.log('🌐 User Agent:', userAgent);
+            } else {
+                console.log('🌐 Using default User Agent');
+            }
+        }
+        
+        function clearInputs() {
+            document.getElementById('mpd-url').value = '';
+            document.getElementById('kid').value = '';
+            document.getElementById('key').value = '';
+            document.getElementById('user-agent').value = '';
+            
+            if (player) {
+                player.destroy();
+                player = null;
+            }
+            
+            document.getElementById('player-container').classList.remove('active');
+            
+            // Clear localStorage
+            localStorage.removeItem('lastMpdUrl');
+            localStorage.removeItem('lastKid');
+            localStorage.removeItem('lastKey');
+            localStorage.removeItem('lastUserAgent');
+            
+            console.log('🗑️ All data cleared!');
+        }
+        
+        // Load last used values from localStorage on page load
+        window.addEventListener('load', function() {
+            const lastMpdUrl = localStorage.getItem('lastMpdUrl');
+            const lastKid = localStorage.getItem('lastKid');
+            const lastKey = localStorage.getItem('lastKey');
+            const lastUserAgent = localStorage.getItem('lastUserAgent');
+            
+            if (lastMpdUrl) document.getElementById('mpd-url').value = lastMpdUrl;
+            if (lastKid) document.getElementById('kid').value = lastKid;
+            if (lastKey) document.getElementById('key').value = lastKey;
+            if (lastUserAgent) document.getElementById('user-agent').value = lastUserAgent;
+        });
+    </script>
+</body>
+</html>
